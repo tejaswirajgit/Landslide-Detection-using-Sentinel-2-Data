@@ -1,0 +1,6 @@
+data/
+out/
+__pycache__/
+kaggle.json
+PLAN.md
+node_modules/

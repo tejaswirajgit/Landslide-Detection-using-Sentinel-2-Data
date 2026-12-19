@@ -1,0 +1,13 @@
+torch
+segmentation-models-pytorch
+h5py
+numpy
+pillow
+onnx
+onnxruntime
+onnxscript
+scikit-learn
+scipy
+joblib
+osmium
+rasterio
