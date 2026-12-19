@@ -1,0 +1,473 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Himalayan landslide risk map</title>
+<meta name="description" content="Which slopes in Himachal Pradesh, Uttarakhand and Arunachal Pradesh are most likely to fail, and whether this week's rain raises that risk. A research demo.">
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.css" integrity="sha384-sHL9NAb7lN7rfvG5lfHpm643Xkcjzp4jFvuavGOndn6pjVqS6ny56CAt3nsEVT4H" crossorigin="anonymous">
+<style>
+:root{color-scheme:light;--bg:#eef0ec;--panel:#fff;--ink:#17201c;--mute:#586560;--line:#cfd6d0;--accent:#0b6b50;--warn:#8a4b00;--warnbg:#fdf1dc;--rain:#257de0;
+  --r0:#8fb3a4;--r1:#f3dc8e;--r2:#f9a94b;--r3:#ec5a24;--r4:#b50f2e}
+@media (prefers-color-scheme:dark){:root{color-scheme:dark;--bg:#121816;--panel:#1a2220;--ink:#e6ebe7;--mute:#9aa8a2;--line:#33403b;--accent:#5fd0aa;--warn:#f3c983;--warnbg:#33291a;--rain:#338ced}}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 system-ui,"Segoe UI",sans-serif;display:grid;grid-template-columns:404px minmax(0,1fr)}
+#side{overflow-y:auto;height:100vh;height:100dvh;border-right:1px solid var(--line);background:var(--panel)}
+#side>*{padding:0 20px}
+#map{height:100vh;height:100dvh;background:#1c2722;font:inherit}
+h1{font-size:1.5rem;line-height:1.15;letter-spacing:-.015em;margin:0 0 8px;text-wrap:balance}
+h2{font-size:1.2rem;line-height:1.25;margin:0}
+h3,legend{font-size:.95rem;font-weight:650;margin:0 0 8px;padding:0}
+p{margin:0 0 10px}
+a{color:var(--accent)}
+.mute{color:var(--mute)}
+.small{font-size:.87rem}
+#side>header{padding-top:20px}
+button,input{font:inherit;color:inherit}
+button{border:1px solid var(--line);background:var(--panel);border-radius:5px;padding:7px 12px;cursor:pointer}
+button:hover{border-color:var(--accent)}
+button.main{background:var(--accent);border-color:var(--accent);color:var(--panel);font-weight:600}
+button.link{border:0;background:none;padding:0;color:var(--accent);text-decoration:underline}
+:is(button,input,a,summary):focus-visible,label:has(input:focus-visible){outline:3px solid #35a7ff;outline-offset:2px}
+#find{display:flex;gap:6px;margin-bottom:8px}
+#find input{flex:1;min-width:0;border:1px solid var(--line);border-radius:5px;padding:7px 10px;background:var(--bg)}
+.row{display:flex;flex-wrap:wrap;gap:4px 12px;align-items:center}
+#say{margin:14px 20px;padding:10px 12px!important;border-radius:5px;background:var(--bg)}
+#say.bad,#warn li{background:var(--warnbg);color:var(--warn)}
+#say button{margin-left:8px}
+#result>*{margin-top:20px}
+#result{padding-bottom:8px!important}
+#warn{list-style:none;padding:0;margin-bottom:0}
+#warn li{padding:8px 12px 8px 34px;border-radius:5px;margin-bottom:6px;font-size:.87rem;position:relative}
+#warn li::before{content:"!";position:absolute;left:11px;top:9px;width:16px;height:16px;border:1.5px solid;border-radius:50%;font:700 11px/13px system-ui;text-align:center}
+fieldset{border:0;padding:0;margin:0;min-width:0}
+#days{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px}
+.pick{display:block;border:1px solid var(--line);border-radius:5px;cursor:pointer;text-align:center;padding:6px 0;font-size:.78rem;line-height:1.3;position:relative}
+.pick.wide{font-size:.9rem;text-align:left;padding:7px 12px;margin-bottom:6px}
+.pick input{position:absolute;opacity:0;pointer-events:none}
+.pick:has(:checked){border-color:var(--accent);box-shadow:inset 0 0 0 1px var(--accent);background:color-mix(in srgb,var(--accent) 12%,transparent)}
+.pick:has(:disabled){cursor:not-allowed;opacity:.6}
+.pick b{display:block;font-weight:600}
+#days span,#days strong{font-size:.74rem;letter-spacing:-.02em}
+#days span{white-space:nowrap}
+.bar{display:flex;align-items:flex-end;justify-content:center;height:34px;margin:4px 0 2px;border-bottom:1px solid var(--line)}
+.bar i{width:14px;background:var(--rain);border-radius:3px 3px 0 0}
+table{border-collapse:collapse;width:100%;font-size:.9rem}
+td,th{padding:4px 0;font-weight:400;text-align:left}
+th:first-child{white-space:nowrap;padding-right:10px}
+td:last-child{text-align:right;font-variant-numeric:tabular-nums;padding-left:10px}
+.share{height:10px;border-radius:0 3px 3px 0;min-width:1px;background:var(--mute)}
+.sw{display:inline-block;width:14px;height:14px;border-radius:3px;margin-right:8px;vertical-align:-2px;border:1px solid #0004}
+.hatch{background:repeating-linear-gradient(135deg,#a9b0ac 0 2px,#e6e9e7 2px 5px)}
+.none{background:repeating-linear-gradient(135deg,#d5d9d7 0 2px,#4d5652 2px 5px)}
+#spots{margin:0;padding:0;list-style:none;columns:2;column-gap:12px}
+#spots li{break-inside:avoid}
+#spots button{border:0;background:none;padding:3px 0;display:flex;gap:8px;align-items:center;text-align:left;font-variant-numeric:tabular-nums;font-size:.87rem}
+.pin{display:grid;place-items:center;width:22px;height:22px;border-radius:50%;background:#fff;color:#17201c;border:2px solid var(--r4);font:700 11px/1 system-ui;flex:none;box-shadow:0 1px 3px #0007}
+input[type=range]{width:100%;accent-color:var(--accent)}
+details{border-top:1px solid var(--line);padding:12px 20px!important}
+details+details{margin-top:0}
+summary{cursor:pointer;font-weight:600}
+details p:first-of-type,details ul{margin-top:8px}
+details ul{padding-left:18px;margin-bottom:0}
+.scroll{overflow-x:auto}
+#drawbar{position:absolute;z-index:1000;top:12px;left:50%;transform:translateX(-50%);display:flex;gap:8px;align-items:center;background:var(--panel);padding:8px 12px;border-radius:6px;box-shadow:0 2px 10px #0006;max-width:calc(100% - 100px);font-size:.9rem}
+#mapwrap{position:relative;min-width:0}
+.drawing,.drawing .leaflet-interactive{cursor:crosshair!important}
+.town{white-space:nowrap;color:#fff;font:600 12px/1 system-ui;text-shadow:0 0 3px #000,0 0 3px #000,0 1px 2px #000;width:auto!important;height:auto!important;pointer-events:none}
+.town::before{content:"";display:inline-block;width:5px;height:5px;border-radius:50%;background:#fff;box-shadow:0 0 2px #000;margin-right:4px;vertical-align:2px}
+.state{font-size:13px}.state span{display:inline-block;transform:translate(-50%)}.state::before{display:none}
+.risk{image-rendering:pixelated}
+.leaflet-popup-content{font:14px/1.45 system-ui,"Segoe UI",sans-serif;margin:12px 16px}
+.leaflet-popup-content p{margin:0 0 6px}
+.leaflet-popup-content button{color:#17201c;background:#fff}
+.leaflet-popup-content h3{margin:0 0 4px;font-size:1rem}
+.leaflet-container a.leaflet-popup-close-button{color:#586560}
+.leaflet-control-attribution{font-size:10px;max-width:100vw}
+@media (max-width:800px){
+  html,body{height:auto}
+  body{display:flex;flex-direction:column}
+  #side{display:contents}
+  #side>*{background:var(--panel);padding-left:16px;padding-right:16px}
+  #side>header{order:0;padding-bottom:14px}
+  #say{order:1;margin:0;border-radius:0;padding:10px 16px!important}
+  #mapwrap{order:2}
+  #map{height:56vh;height:56svh}
+  #result{order:3}
+  details{order:4}
+  #drawbar{max-width:calc(100% - 24px);top:auto;bottom:28px;width:max-content}
+}
+</style>
+</head>
+<body>
+<div id="side">
+  <header>
+    <h1>Himalayan landslide risk map</h1>
+    <p>See which slopes in Himachal Pradesh, Uttarakhand and Arunachal Pradesh are most likely to fail, and whether this week's rain raises the risk.</p>
+    <p class="small"><strong>A research demo, not an official warning.</strong> Follow the <a href="https://bhusanket.gsi.gov.in" rel="noopener">Geological Survey of India</a>, the <a href="https://mausam.imd.gov.in" rel="noopener">weather department</a> and your local authorities. In an emergency in India, call 112.</p>
+    <form id="find" autocomplete="off">
+      <input id="q" list="towns" aria-label="Town, or latitude and longitude" placeholder="Town, or 27.5861, 91.8594" maxlength="80" required>
+      <datalist id="towns"></datalist>
+      <button class="main">Show</button>
+    </form>
+    <div class="row small">
+      <button type="button" id="draw">Draw an area</button>
+      <span>Try <button type="button" class="link" data-go="Mandi">Mandi</button>, <button type="button" class="link" data-go="Joshimath">Joshimath</button> or <button type="button" class="link" data-go="Tawang">Tawang</button></span>
+    </div>
+  </header>
+
+  <div id="say" role="status">Loading the map…</div>
+
+  <section id="result" hidden aria-label="Result">
+    <div><h2 id="title"></h2><div class="mute small" id="facts"></div></div>
+    <ul id="warn" aria-label="Limits of this result"></ul>
+    <fieldset>
+      <legend>Show the risk for</legend>
+      <label class="pick wide"><input type="radio" name="day" value="-1" checked>Any time of year <span class="mute">(slopes only)</span></label>
+      <div id="days"></div>
+      <p class="small mute" id="rainsay" style="margin:8px 0 0" role="status"></p>
+    </fieldset>
+    <div>
+      <h3 id="keytitle"></h3>
+      <table><tbody id="key"></tbody></table>
+      <p class="small mute" id="keynote" style="margin:8px 0 0"></p>
+      <label class="small" style="display:block;margin-top:10px">Strength of the colours<input type="range" id="fade" min="0" max="1" step=".05" value=".75"></label>
+    </div>
+    <div id="spotbox">
+      <h3>Riskiest hillsides in this area</h3>
+      <ol id="spots"></ol>
+      <p class="small mute" id="nospots"></p>
+    </div>
+    <p class="small mute">Click the coloured map to see how a point is rated and what the ground is like there.</p>
+  </section>
+
+  <details>
+    <summary>What this map cannot tell you</summary>
+    <ul>
+      <li>It does not name the place and hour of the next landslide. No model can do that reliably. It ranks land against other land.</li>
+      <li>It does not see ground that is sinking slowly, as at Joshimath, or failures caused by building cuts, road cuts and drains.</li>
+      <li>Colours can change sharply at a white map-sheet line. Each sheet is drawn by a model that never saw that sheet's landslides, which keeps the test scores honest.</li>
+      <li>"Very low" does not mean safe. A few landslides did happen on land rated very low.</li>
+      <li>The rain level covers an area several kilometres wide and can miss a local cloudburst.</li>
+      <li>Where nobody has surveyed landslides, the rating is untested. Those parts are hatched.</li>
+    </ul>
+  </details>
+  <details>
+    <summary>How well it did in tests</summary>
+    <p id="tested"></p>
+    <div class="scroll"><table><thead><tr><th>State</th><th>This model</th><th style="text-align:right">Slope alone</th></tr></thead><tbody id="scores"></tbody></table></div>
+    <p class="small mute" style="margin-top:8px">0.50 is guessing and 1.00 is perfect. The score is the chance that the model rates a real landslide spot above a comparison spot equally close to a road.</p>
+    <p class="small" id="raintest"></p>
+  </details>
+  <details>
+    <summary>Data and privacy</summary>
+    <p class="small">Landslide records: © Geological Survey of India, from its <a href="https://bhukosh.gsi.gov.in/Bhukosh/Public" rel="noopener">Bhukosh</a> portal. This map is derived from them and is not a product of the Survey. Heights: Copernicus DEM GLO-30, © DLR e.V. 2010–2014 and © Airbus Defence and Space GmbH 2014–2018, provided under COPERNICUS by the European Union and ESA. Tree cover: Hansen/UMD/Google/USGS/NASA, CC BY 4.0. Roads and towns: © <a href="https://www.openstreetmap.org/copyright" rel="noopener">OpenStreetMap contributors</a>. Rain: <a href="https://open-meteo.com/" rel="noopener">Open-Meteo.com</a>, CC BY 4.0. Heights of clicked points: <a href="https://github.com/tilezen/joerd/blob/master/docs/attribution.md" rel="noopener">Terrain Tiles</a>.</p>
+    <p class="small">There are no accounts and we collect nothing. To build a result, your browser sends the area's position to the satellite image, weather and height services. The rain history of places you check is kept in this browser to avoid asking for it again.</p>
+    <p class="small"><a href="https://github.com/tejaswirajgit/Landslide-Detection-using-Sentinel-2-Data" rel="noopener">Code and methods on GitHub</a></p>
+  </details>
+</div>
+
+<div id="mapwrap">
+  <div id="map" role="application" aria-label="Map. You can also type a town or coordinates in the search box."></div>
+  <div id="drawbar" hidden><span id="drawsay"></span><button type="button" class="main" id="done" hidden>Finish</button><button type="button" id="cancel">Cancel</button></div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.js" integrity="sha384-cxOPjt7s7Iz04uaHJceBmS+qpjv2JkIHNVcuOrM+YHwZOmJGBXI00mdUXEq65HTH" crossorigin="anonymous"></script>
+<script type="module">
+const $ = id => document.getElementById(id);
+const el = (tag, props, ...kids) => { const e = Object.assign(document.createElement(tag), props); e.append(...kids); return e; };   // text only, never markup
+function say(text, again) {
+  $("say").hidden = !text;
+  $("say").className = again === undefined ? "" : "bad";          // again: a function to retry, null when retrying cannot help
+  $("say").replaceChildren(text ?? "", ...(again ? [el("button", { textContent: "Try again", onclick: again })] : []));
+}
+async function get(url, as) {
+  const r = await fetch(url, { signal: AbortSignal.timeout(20000) });
+  if (!r.ok) throw Error(`HTTP ${r.status}`);
+  return r[as]();
+}
+
+let G, risk, trigger, towns;
+try {
+  if (!window.L) throw Error("Leaflet did not load");
+  [G, risk, trigger, towns] = await Promise.all([import("./geo.js"), get("models/risk.json", "json"), get("models/trigger.json", "json"), get("places.json", "json")]);
+} catch (e) {
+  say("The map could not load. Check your connection.", () => location.reload());
+  throw e;
+}
+
+// ---------------------------------------------------------------- constants
+const WORDS = ["Very low", "Low", "Moderate", "High", "Very high"], RAIN = ["usual", "raised", "high", "very high"];
+const COLOURS = [0, 1, 2, 3, 4].map(i => getComputedStyle(document.documentElement).getPropertyValue(`--r${i}`).trim());
+const RGB = COLOURS.map(c => [1, 3, 5].map(i => parseInt(c.slice(i, i + 2), 16)));
+const TABLE = G.combined(risk, trigger), DAYS = trigger.days.find((_, i) => trigger.weights[i]);     // the shipped rule looks at one total
+const NOTES = [{ at: [79.561, 30.556], km: 5, text: "Joshimath is known to be sinking slowly. This map does not measure sinking, so a low rating here does not mean the ground is safe." }];
+const TIMES = ["under ¼ of average", "¼ to 1 × average", `1 to ${G.TIMES[2]} × average`, `${G.TIMES[2]} to ${G.TIMES[3]} × average`, `over ${G.TIMES[3]} × average`];
+const at = (lat, lon) => `${lat.toFixed(4)}, ${lon.toFixed(4)}`;
+const pct = (n, all) => n && n / all < .005 ? "<1%" : `${Math.round(100 * n / all)}%`;
+const plain = s => s.normalize("NFD").replace(/[\u0300-\u036f]/g, "").trim().toLowerCase();
+const far = (a, b) => Math.hypot((a[0] - b[0]) * Math.cos(a[1] * Math.PI / 180), a[1] - b[1]) * 111.3;   // km
+
+// ---------------------------------------------------------------- the map
+const map = L.map("map", { minZoom: 4, maxZoom: 16, zoomSnap: .25, zoomControl: false }).fitBounds([[26.5, 75.6], [33.3, 97.3]], { padding: [36, 10] });
+L.control.zoom({ position: "topright" }).addTo(map);
+L.control.scale({ imperial: false, position: "bottomright" }).addTo(map);
+let pictures = 0;
+L.tileLayer("https://{s}.tiles.maps.eox.at/wmts/1.0.0/s2cloudless-2024_3857/default/g/{z}/{y}/{x}.jpg", { subdomains: "abcde", maxNativeZoom: 15,
+  attribution: '<a href="https://cloudless.eox.at">EOxCloudless</a> by EOX (modified Copernicus Sentinel data 2024), CC BY-NC-SA 4.0 | Landslide records © Geological Survey of India | Towns © OpenStreetMap' })
+  .on("tileload", () => pictures++)
+  .on("tileerror", () => { if (!pictures && !$("say").classList.contains("bad")) say("The satellite picture could not load. The risk colours still work.", () => location.reload()); }).addTo(map);
+const sheets = L.layerGroup(Object.keys(risk.cells).map(id => {
+  const s = Math.floor(id / 10000) / 4, w = id % 10000 / 4;
+  return L.rectangle([[s, w], [s + .25, w + .25]], { color: "#fff", weight: 1, interactive: false });
+})).addTo(map);
+const label = ([name, lat, lon], i, all, className = "town") => L.marker([lat, lon], { icon: L.divIcon({ className, html: el("span", { textContent: name }).outerHTML, iconAnchor: [2, 6] }), interactive: false, keyboard: false });
+const big = L.layerGroup(towns.filter(t => t[3] || ["Tawang", "Joshimath"].includes(t[0])).map(label)).addTo(map);
+const small = L.layerGroup(towns.filter(t => !t[3] && !["Tawang", "Joshimath"].includes(t[0])).map(label));
+const names = L.layerGroup([["Himachal Pradesh", 32.1, 77.1], ["Uttarakhand", 30.2, 79.3], ["Arunachal Pradesh", 28.3, 94.6]].map(s => label(s, 0, 0, "town state")));
+map.on("zoomend", () => {
+  const z = map.getZoom(), on = (layer, yes) => layer[yes ? "addTo" : "remove"](map);
+  on(names, z < 7); on(big, z >= 7); on(small, z >= 10);
+  sheets.eachLayer(l => l.setStyle({ opacity: z < 10 ? .8 : .45, fillOpacity: z < 10 ? .22 : 0 }));
+}).fire("zoomend");
+const outline = L.layerGroup().addTo(map), pins = L.layerGroup().addTo(map), sketch = L.layerGroup().addTo(map);
+let overlay;
+
+// ---------------------------------------------------------------- one area
+let now = {}, run = 0;             // now: { area, grid, sum, rain, day }
+const images = new Map();
+function image(id) {
+  if (!images.has(id)) images.set(id, get(`risk/${id}.png`, "arrayBuffer").then(G.decodePNG));
+  images.get(id).catch(() => images.delete(id));                // a failed image is asked for again next time
+  return images.get(id);
+}
+
+async function show(area) {
+  const me = ++run;
+  stopDrawing();
+  map.closePopup();
+  now = {};
+  $("result").hidden = true;
+  overlay?.remove();
+  pins.clearLayers();
+  outline.clearLayers().addLayer(L.polygon(area.ring.map(([x, y]) => [y, x]), { color: "#fff", weight: 2.5, fill: false, interactive: false }));
+  map.fitBounds(outline.getLayers()[0].getBounds(), { padding: [24, 24], maxZoom: 15 });
+  const km2 = G.areaKm2(area.ring), size = km2 < 10 ? +km2.toPrecision(2) : Math.round(km2).toLocaleString("en-IN");
+  if (km2 > G.LIMIT_KM2) return say(`This area is ${size} km². The limit is ${G.LIMIT_KM2} km². Draw a smaller area.`, null);
+  say("Reading the risk map…");
+  let grid;
+  try { grid = await G.readRisk(area.ring, risk.cells, image); }
+  catch (e) { if (me === run) say(e.message === "LONG" ? "This area is too long. Keep it under about 60 km from end to end." : "Data is not available for this area.", null); return; }
+  if (me !== run) return;                                       // the user has already moved on to another area
+  const sum = G.count(grid, risk.breaks), failed = grid.sheets.some(s => s.missing === "failed"), again = () => show(area);
+  if (!sum.all) return say("This area is too small. One map cell is about 33 m wide.", null);
+  if (!sum.rated) return failed ? say("Risk data is not available for this area right now.", again)
+    : say("Data is not available for this location. This map covers the parts of Himachal Pradesh, Uttarakhand and Arunachal Pradesh where landslides have been recorded, outlined in white on the map.", null);
+  const mid = G.centre(area.ring), [near] = towns.map(t => [t, far(mid, [t[2], t[1]])]).sort((a, b) => a[1] - b[1]);
+  now = { area, grid, sum, day: -1, spots: G.riskiest(grid, risk) };
+  if (failed) say("Part of the risk map did not load.", again); else say(area.note);
+  history.replaceState(null, "", G.areaLink(location.pathname, area));
+
+  $("title").textContent = area.name || (near[1] < 40 ? `Near ${near[0][0]}` : "Selected area");
+  const states = [...new Set(grid.sheets.filter(s => !s.missing && s.pixels > .02 * sum.all).map(s => risk.states[risk.cells[s.id][0]]))];
+  $("facts").textContent = [`${size} km²`, at(mid[1], mid[0]), states.join(" and ")].join(" · ");
+  const notes = NOTES.filter(n => far(mid, n.at) < n.km + Math.sqrt(km2) / 2).map(n => n.text);
+  $("warn").replaceChildren(...[...notes, ...G.warnings(grid, sum, risk)].map(t => el("li", { textContent: t })));
+  document.querySelector("input[name=day][value='-1']").checked = true;
+  $("spots").replaceChildren(...now.spots.map((s, i) => el("li", {}, el("button", { type: "button", onclick: () => { map.setView([s.lat, s.lon], Math.max(14, map.getZoom())); explain(s.lon, s.lat); } },
+    el("span", { className: "pin", textContent: i + 1 }), at(s.lat, s.lon)))));
+  $("nospots").hidden = now.spots.length > 0;
+  $("nospots").textContent = grid.sheets.some(s => G.weak(risk, s.id)) ? "Not listed here, because the model did poorly on this map sheet." : "No hillside here rates high or very high on surveyed land.";
+  now.spots.forEach((s, i) => L.marker([s.lat, s.lon], { icon: L.divIcon({ className: "", html: `<span class="pin">${i + 1}</span>`, iconSize: [22, 22] }), title: `Riskiest hillside ${i + 1}`, keyboard: false })
+    .on("click", () => corners ? addCorner(s.lon, s.lat) : explain(s.lon, s.lat)).addTo(pins));
+  $("result").hidden = false;
+  paint();
+  loadRain(me, mid);
+}
+
+// ---------------------------------------------------------------- colours
+const level = v => now.day < 0 ? G.classOf(v, risk.breaks) : TABLE[G.classOf(v, risk.breaks)][now.rain[now.day].level];
+function paint() {
+  const { left, top, w, h, v } = now.grid, c = el("canvas", { width: w, height: h }), ctx = c.getContext("2d"), img = ctx.createImageData(w, h), look = new Map(), cells = [0, 0, 0, 0, 0];
+  for (let i = 0; i < v.length; i++) {
+    if (v[i] === G.OUT) continue;
+    const line = (i % w + Math.floor(i / w)) % 6 < 2;
+    let p;
+    if (!v[i]) p = line ? [213, 217, 215, 255] : [77, 86, 82, 255];
+    else {
+      if (!look.has(v[i])) look.set(v[i], level(v[i]));
+      const k = look.get(v[i]);
+      if (v[i] < 100) cells[k]++;
+      p = v[i] > 100 && line ? [225, 229, 227, 255] : [...RGB[k], v[i] > 100 ? 130 : 255];
+    }
+    img.data.set(p, 4 * i);
+  }
+  ctx.putImageData(img, 0, 0);
+  const [west, north] = G.toLonLat(left, top), [east, south] = G.toLonLat(left + w, top + h);
+  overlay?.remove();
+  overlay = L.imageOverlay(c.toDataURL(), [[south, west], [north, east]], { className: "risk", opacity: $("fade").value, alt: "Risk colours" }).addTo(map);
+
+  const day = now.day < 0 ? null : now.rain[now.day], all = now.sum.all, top1 = Math.max(...cells, now.sum.unsurveyed, now.sum.missing);
+  const row = (look, name, note, n) => el("tr", {}, el("th", { scope: "row" }, look, name), el("td", { style: "width:99%" }, el("div", { className: "share", style: `width:${100 * n / top1}%` }), ...(note ? [el("span", { className: "small mute", textContent: note })] : [])), el("td", { textContent: pct(n, all) }));
+  const swatch = (cls, colour) => el("span", { className: "sw " + cls, style: colour ? `background:${colour}` : "" });
+  $("keytitle").textContent = day ? `Risk on ${day.long}, with ${RAIN[day.level]} rain` : "Risk at any time of year";
+  $("key").replaceChildren(...[4, 3, 2, 1, 0].map(k => row(swatch("", COLOURS[k]), WORDS[k], day && TIMES[k], cells[k])),
+    ...(now.sum.unsurveyed ? [row(swatch("hatch"), "Not surveyed", "", now.sum.unsurveyed)] : []), ...(now.sum.missing ? [row(swatch("none"), "No data", "", now.sum.missing)] : []));
+  $("keynote").textContent = day ? "Landslides expected on this land on such a day, compared with average surveyed land on an average day. It combines two separate tests, so treat it as a rough guide."
+    : `Share of this area in each class. Classes rank land against all surveyed land in the three states: "very high" is the riskiest ${Math.round(100 * risk.class_share.land[4])}%. They are not probabilities.`;
+}
+$("fade").oninput = e => overlay?.setOpacity(e.target.value);
+
+// ---------------------------------------------------------------- rain
+async function rainAt(lon, lat) {
+  const place = `latitude=${lat}&longitude=${lon}&daily=precipitation_sum&timezone=Asia%2FKolkata`, key = `rain ${lat} ${lon}`;
+  const series = j => { if (!Array.isArray(j?.daily?.precipitation_sum)) throw Error("no rain in the reply"); return j.daily; };
+  const past = (async () => {
+    let old;
+    try { old = JSON.parse(localStorage.getItem(key)); } catch { /* storage blocked or damaged: ask again */ }
+    if (Date.now() - old?.saved < 30 * 864e5 && Array.isArray(old.mm)) return old.mm;
+    const end = new Date(Date.now() - 2 * 864e5).toISOString().slice(0, 10);
+    const mm = series(await get(`https://historical-forecast-api.open-meteo.com/v1/forecast?${place}&start_date=2022-01-01&end_date=${end}`, "json")).precipitation_sum;
+    try { localStorage.setItem(key, JSON.stringify({ saved: Date.now(), mm })); } catch { /* full or blocked: works without it */ }
+    return mm;
+  })();
+  const [mm, next] = await Promise.all([past, get(`https://api.open-meteo.com/v1/forecast?${place}&past_days=${DAYS - 1}&forecast_days=7`, "json").then(series)]);
+  return G.rainLevels(mm, next.precipitation_sum, DAYS, trigger.levels).map((r, i) => {
+    const d = new Date(next.time[i + DAYS - 1] + "T00:00Z"), f = o => d.toLocaleDateString("en-IN", { timeZone: "UTC", ...o });
+    return { ...(r ?? { level: null }), day: f({ weekday: "short" }), date: f({ day: "numeric" }), long: f({ weekday: "long", day: "numeric", month: "long" }) };
+  });
+}
+
+async function loadRain(me, [lon, lat]) {
+  $("days").replaceChildren();
+  $("rainsay").textContent = "Reading the rain forecast…";
+  let rain;
+  try { rain = await rainAt(+lon.toFixed(1), +lat.toFixed(1)); }   // one rain-model cell is about this wide
+  catch {
+    if (me === run) $("rainsay").replaceChildren("Rain data is not available right now. The risk map is not affected. ", el("button", { type: "button", className: "link", textContent: "Try again", onclick: () => loadRain(me, [lon, lat]) }));
+    return;
+  }
+  if (me !== run) return;
+  now.rain = rain;
+  const most = Math.max(10, ...rain.map(r => r.mm ?? 0)), worst = Math.max(...rain.map(r => r.level ?? -1)), gaps = rain.some(r => r.level === null);
+  $("days").replaceChildren(...rain.map((r, i) => el("label", { className: "pick", title: r.long },
+    el("input", { type: "radio", name: "day", value: i, disabled: r.level === null }), el("b", { textContent: r.day }), r.date,
+    el("div", { className: "bar" }, el("i", { style: `height:${r.level === null ? 0 : 100 * r.mm / most}%` })),
+    el("span", { textContent: r.level === null ? "no data" : `${r.mm < 10 && r.mm > 0 ? r.mm.toFixed(1) : Math.round(r.mm)} mm` }), ...(r.level === null ? [] : [el("br"), el(r.level ? "strong" : "span", { textContent: RAIN[r.level] })]))));
+  $("rainsay").textContent = (worst < 0 ? "Rain data is not available for these days. " : worst ? `The highest rain level here in the next 7 days is ${RAIN[worst]}, on ${rain.find(r => r.level === worst).long}. ` : "No unusual rain is forecast here in the next 7 days. ")
+    + (gaps && worst >= 0 ? "Rain data is missing for some days. " : "")
+    + `Rain is the ${DAYS}-day total, compared with this place's own days since 2022: "raised" is a 1 in 5 day, "high" 1 in 20, "very high" 1 in 100.`;
+}
+document.addEventListener("change", e => { if (e.target.name === "day") { now.day = +e.target.value; map.closePopup(); paint(); } });
+
+// ---------------------------------------------------------------- one point
+const heights = new Map();
+const tile = (x, y) => {
+  const k = `${x}/${y}`;
+  if (!heights.has(k)) heights.set(k, get(`https://s3.amazonaws.com/elevation-tiles-prod/terrarium/12/${k}.png`, "arrayBuffer").then(G.decodeTile));
+  heights.get(k).catch(() => heights.delete(k));
+  return heights.get(k);
+};
+
+function explain(lon, lat) {
+  const v = G.valueAt(now.grid, lon, lat), id = G.cellId(lon, lat), box = el("div", {}), p = t => box.append(el("p", { textContent: t }));
+  if (!v) {
+    box.append(el("h3", { textContent: "Data is not available at this point" }));
+    const s = now.grid.sheets.find(s => s.id === id)?.missing;
+    p(s === "failed" ? "The risk map for this part did not load." : s ? "It lies outside the map sheets we cover." : "Height data is missing here.");
+  } else {
+    const k = G.classOf(v, risk.breaks), r = v % 100, day = now.day < 0 ? null : now.rain[now.day], [, n, auc] = risk.cells[id] ?? [];
+    box.append(el("h3", { textContent: `${WORDS[k]} risk${day ? " at any time of year" : ""}` }));
+    p(r === 1 ? "Among the lowest-rated 5% of surveyed land in the three states." : `Rated above ${5 * (r - 1)}% of surveyed land in the three states.`);
+    if (day) p(`On ${day.long}, with ${RAIN[day.level]} rain: ${WORDS[level(v)].toLowerCase()} (${TIMES[level(v)]}).`);
+    if (v > 100) p(`This point is more than ${risk.survey_km} km from a road. Almost no landslides have been surveyed this far out, so the rating is untested.`);
+    const g = el("p", { textContent: "Reading the ground here…" });
+    box.append(g);
+    G.ground(lon, lat, tile).then(t => { g.textContent = `The ground: ${Math.round(t.height).toLocaleString("en-IN")} m high, slope ${Math.round(t.slope)}°${t.faces && t.slope >= 2 ? ` facing ${t.faces}` : ""}, ${Math.round(t.above)} m above the lowest ground within 500 m.`; },
+      () => { g.textContent = "Height and slope are not available right now."; });
+    if (n) p(auc === null ? `This map sheet has ${n} known landslide${n === 1 ? "" : "s"}, too few to test the model.` : `Test score on this map sheet: ${auc.toFixed(2)} (0.50 is guessing), from ${n} known landslides.`);
+  }
+  box.append(el("p", { className: "small", style: "margin:0;color:#586560", textContent: at(lat, lon) }));
+  L.popup({ maxWidth: 280 }).setLatLng([lat, lon]).setContent(box).openOn(map);
+}
+
+map.on("click", ({ latlng }) => {
+  const { lat, lng: lon } = latlng.wrap();
+  if (corners) return addCorner(lon, lat);
+  if (now.grid && G.valueAt(now.grid, lon, lat) !== G.OUT) return explain(lon, lat);
+  L.popup().setLatLng(latlng).setContent(el("div", {}, el("p", { textContent: at(lat, lon) }),
+    el("button", { type: "button", textContent: "Check 5 × 5 km around here", onclick: () => show({ ring: G.box(lon, lat), point: [lon, lat] }) }))).openOn(map);
+});
+
+// ---------------------------------------------------------------- drawing
+let corners = null;
+function stopDrawing() {
+  corners = null;
+  sketch.clearLayers();
+  $("drawbar").hidden = true;
+  $("map").classList.remove("drawing");
+  map.doubleClickZoom.enable();
+}
+function finish() {
+  if (!(corners?.length >= 3)) return;
+  const ring = corners;
+  stopDrawing();
+  show({ ring });
+}
+function redraw() {
+  const pts = corners.map(([x, y]) => [y, x]), line = { color: "#ffe26b", weight: 2.5, interactive: false };
+  sketch.clearLayers().addLayer(corners.length > 2 ? L.polygon(pts, { ...line, fillOpacity: .12 }) : L.polyline(pts, line));
+  corners.forEach(([x, y], i) => sketch.addLayer(L.circleMarker([y, x], { radius: i ? 4 : 8, color: "#17201c", weight: 1.5, fillColor: "#ffe26b", fillOpacity: 1, bubblingMouseEvents: false, interactive: !i }).on("click", finish)));
+  $("done").hidden = corners.length < 3;
+  const km2 = corners.length < 3 ? 0 : G.areaKm2(corners);
+  $("drawsay").textContent = !corners.length ? "Click the corners of your area" : km2 ? `${km2 < 10 ? km2.toFixed(1) : Math.round(km2).toLocaleString("en-IN")} km²${km2 > G.LIMIT_KM2 ? ` (limit ${G.LIMIT_KM2})` : ""}` : "Add at least 3 corners";
+}
+function addCorner(lon, lat) {
+  const last = corners.at(-1);
+  if (last?.[0] === lon && last[1] === lat) return;              // the second half of a double click
+  corners.push([lon, lat]);
+  redraw();
+}
+$("draw").onclick = () => { map.closePopup(); corners = []; map.doubleClickZoom.disable(); $("map").classList.add("drawing"); $("drawbar").hidden = false; redraw(); $("mapwrap").scrollIntoView({ block: "nearest" }); };
+$("done").onclick = finish;
+$("cancel").onclick = stopDrawing;
+L.DomEvent.disableClickPropagation($("drawbar"));
+document.addEventListener("keydown", e => { if (e.key === "Escape" && corners) stopDrawing(); });
+
+// ---------------------------------------------------------------- search box
+const sheetSlides = t => risk.cells[G.cellId(t[2], t[1])]?.[1] ?? 0;   // two places share a name: the one among more landslides is meant
+function find(text) {
+  const m = text.match(/^\s*(-?\d+(?:\.\d+)?)\s*°?\s*N?\s*[,;\s]\s*(-?\d+(?:\.\d+)?)\s*°?\s*E?\s*$/i);
+  if (m) {
+    let [lat, lon] = [+m[1], +m[2]];
+    if (lat > 60 && lon < 60) [lat, lon] = [lon, lat];          // longitude first; nothing this far north is covered anyway
+    if (Math.abs(lat) > 85 || Math.abs(lon) > 180) return say("These coordinates are not a valid location. Type latitude first, for example 27.5861, 91.8594.", null);
+    return show({ ring: G.box(lon, lat), point: [lon, lat] });
+  }
+  const want = plain(text), hits = towns.filter(t => plain(t[0]) === want), [t] = (hits.length ? hits : towns.filter(t => plain(t[0]).startsWith(want))).sort((a, b) => sheetSlides(b) - sheetSlides(a));
+  if (!want || !t) return say(`"${text.trim()}" is not in our list of towns. Type coordinates in decimal degrees instead, for example 27.5861, 91.8594.`, null);
+  show({ ring: G.box(t[2], t[1]), point: [t[2], t[1]], name: t[0] });
+}
+$("towns").append(...[...new Set(towns.map(t => t[0]))].map(value => el("option", { value })));
+$("find").onsubmit = e => { e.preventDefault(); $("q").blur(); find($("q").value); };
+document.querySelectorAll("[data-go]").forEach(b => b.onclick = () => find(b.dataset.go));
+
+// ---------------------------------------------------------------- test scores
+const T = risk.test, score = r => [r.model.auc.toFixed(2), r.slope.auc.toFixed(2)], whole = T["unseen map sheets"];
+$("tested").textContent = `The map was tested on ${whole.landslides.toLocaleString("en-IN")} recorded landslides, always on map sheets the model had not seen. The riskiest ${Math.round(100 * risk.class_share.land[4])}% of surveyed land held ${Math.round(100 * risk.class_share.landslides[4])}% of them.`;
+$("scores").replaceChildren(...[["All three states", whole], ...risk.states.map(s => [s, T[`unseen map sheets, ${s}`]])].map(([n, r]) => el("tr", {}, el("th", { scope: "row", textContent: n }), ...score(r).map(x => el("td", { textContent: x })))));
+const caught = trigger.test.era5.caught.high[trigger.passed ? "model" : "rule_3day"];
+$("raintest").textContent = `The rain levels were tested on ${trigger.test.era5.events} dated landslides from 2016 to 2018. Days rated "high" or above were ${Math.round(100 * trigger.test.era5.caught.high.share_of_days)}% of days and held ${Math.round(100 * caught)}% of the landslides, so most landslides came on days below that level.`;
+
+// ---------------------------------------------------------------- start
+try {
+  const area = G.parseLink(location.search);
+  if (area) show(area);
+  else if (!$("say").classList.contains("bad")) say("Pick a town, type coordinates, draw an area, or click the map. White outlines show where data exists.");
+} catch { say("This link does not contain a valid location. Pick an area on the map.", null); }
+</script>
+</body>
+</html>
